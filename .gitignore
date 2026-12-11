@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Dataset
+online_retail_II.xlsx
+data/processed/
+data/staging/
+
+# Database
+04_DATA_WAREHOUSE/*.db
+04_DATA_WAREHOUSE/*.sqlite
+04_DATA_WAREHOUSE/*.sqlite3
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Microsoft Office temporary files
+~$*
+**/~$*
+
+# SQLite temporary files
+*.db-shm
+*.db-wal

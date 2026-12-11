@@ -1,0 +1,33 @@
+{
+  "raw_rows": 1067371,
+  "duplicates_removed": 34335,
+  "rows_after_dedup": 1033036,
+  "invalid_dates": 0,
+  "transaction_status_counts": {
+    "SALE": 1007913,
+    "CANCELLATION": 19103,
+    "INVALID_OR_ZERO_PRICE": 6020
+  },
+  "missing_customer_id_rows": 235151,
+  "missing_customer_id_pct": 22.7631,
+  "missing_description_rows": 4275,
+  "missing_description_pct": 0.4138,
+  "financial_summary_gbp": {
+    "gross_sales": 20476260.45,
+    "cancellation_amount": 1462424.18,
+    "return_amount": 0.0,
+    "net_sales": 19013836.27
+  },
+  "outlier_analysis_sale_rows": {
+    "quantity_iqr_upper_fence": 28.5,
+    "quantity_above_iqr_count": 53061,
+    "quantity_p999": 500.0,
+    "quantity_max": 80995,
+    "revenue_iqr_upper_fence": 38.05,
+    "revenue_above_iqr_count": 84954,
+    "revenue_p999": 841.51,
+    "revenue_max": 168469.6,
+    "policy": "Outliers are documented and retained because wholesale/bulk orders are legitimate in B2B/online retail."
+  },
+  "etl_run_utc": "2026-12-10 18:03:56 UTC"
+}

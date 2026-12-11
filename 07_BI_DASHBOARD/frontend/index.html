@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retail Sales &amp; Customer Intelligence System</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="assets/plotly.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-kicker">ENTERPRISE BI</div>
+        <div class="brand-title">Retail Sales &amp; Customer Intelligence</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="monitoring" type="button">
+          <span class="nav-indicator"></span>
+          <span>Monitoring</span>
+        </button>
+        <button class="nav-item" data-view="analysis" type="button">
+          <span class="nav-indicator"></span>
+          <span>Analysis</span>
+        </button>
+        <button class="nav-item" data-view="management" type="button">
+          <span class="nav-indicator"></span>
+          <span>Management</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-meta">
+        <div class="meta-block">
+          <div class="meta-label">DATA SOURCE</div>
+          <div class="meta-value">Online Retail II (SQLite DW)</div>
+        </div>
+        <div class="meta-block">
+          <div class="meta-label">DATA PERIOD</div>
+          <div id="meta-period" class="meta-value">Loading...</div>
+        </div>
+        <div class="meta-block">
+          <div class="meta-label">LAST ETL REFRESH</div>
+          <div id="meta-refresh" class="meta-value">Loading...</div>
+        </div>
+        <div class="meta-block">
+          <div class="meta-label">FACT RECORDS</div>
+          <div id="meta-rows" class="meta-value">—</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="top-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">Menu</button>
+          <div>
+            <h1 id="page-title" class="page-title">Executive Monitoring</h1>
+            <p id="page-subtitle" class="page-subtitle">High-level commercial performance, net revenue trajectory, and top contributors (GBP £).</p>
+          </div>
+        </div>
+        <div class="header-status">
+          <span id="api-status-dot" class="status-dot"></span>
+          <span id="api-status-text" class="caption-text">Connecting to DW...</span>
+        </div>
+      </header>
+
+      <!-- Global Filter Bar -->
+      <section class="filter-bar" aria-label="Global Filters">
+        <div class="filter-group">
+          <label for="filter-start-date">Start Date</label>
+          <input id="filter-start-date" type="date" />
+        </div>
+        <div class="filter-group">
+          <label for="filter-end-date">End Date</label>
+          <input id="filter-end-date" type="date" />
+        </div>
+        <div class="filter-group">
+          <label for="filter-country">Country</label>
+          <select id="filter-country">
+            <option value="">All Countries</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-product">Product (Code / Name)</label>
+          <input id="filter-product" type="text" placeholder="e.g. 22423 or CAKESTAND" />
+        </div>
+        <div class="filter-group filter-checkbox">
+          <label class="checkbox-label">
+            <input id="filter-exclude-nonprod" type="checkbox" />
+            <span>Exclude non-product codes</span>
+          </label>
+        </div>
+        <div class="filter-actions">
+          <button id="btn-apply-filters" class="btn btn-primary" type="button">Apply</button>
+          <button id="btn-reset-filters" class="btn btn-secondary" type="button">Reset</button>
+        </div>
+      </section>
+
+      <!-- Global Feedback States -->
+      <div id="global-loading" class="state-banner hidden">Querying SQLite Data Warehouse...</div>
+      <div id="global-error" class="state-banner state-error hidden"></div>
+
+      <!-- VIEW 1: MONITORING -->
+      <main id="view-monitoring" class="view-section">
+        <section class="kpi-strip" aria-label="Key Performance Indicators">
+          <article class="kpi-cell">
+            <div class="kpi-label">Total Net Revenue</div>
+            <div id="kpi-net-revenue" class="kpi-value">—</div>
+            <div id="kpi-net-sub" class="kpi-caption">Gross Sales minus Cancellations</div>
+          </article>
+          <article class="kpi-cell">
+            <div class="kpi-label">Total Orders</div>
+            <div id="kpi-total-orders" class="kpi-value">—</div>
+            <div class="kpi-caption">Unique valid SALE invoices</div>
+          </article>
+          <article class="kpi-cell">
+            <div class="kpi-label">Unique Customers</div>
+            <div id="kpi-unique-customers" class="kpi-value">—</div>
+            <div class="kpi-caption">Identified customers (SALE)</div>
+          </article>
+          <article class="kpi-cell">
+            <div class="kpi-label">Average Order Value</div>
+            <div id="kpi-aov" class="kpi-value">—</div>
+            <div id="kpi-aov-sub" class="kpi-caption">Net AOV per valid order</div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-heading">Monthly Net Revenue &amp; Cancellation Trend</h2>
+              <p class="panel-desc">Tracks monthly net sales (£) alongside cancellation volume (£) to highlight Q4 seasonality and return pressure.</p>
+            </div>
+          </div>
+          <div id="chart-monitoring-trend" class="chart-container"></div>
+        </section>
+
+        <section class="grid-2col">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="section-heading">Top 10 Products by Net Revenue</h2>
+                <p class="panel-desc">Highest-earning SKUs after deducting cancellations.</p>
+              </div>
+            </div>
+            <div id="chart-monitoring-products" class="chart-container"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="section-heading">Top 10 Countries by Net Revenue</h2>
+                <p class="panel-desc">Geographic revenue concentration across markets.</p>
+              </div>
+            </div>
+            <div id="chart-monitoring-countries" class="chart-container"></div>
+          </article>
+        </section>
+      </main>
+
+      <!-- VIEW 2: ANALYSIS -->
+      <main id="view-analysis" class="view-section hidden">
+        <!-- 1. Sales Analysis -->
+        <section class="section-block">
+          <div class="section-title-row">
+            <h2 class="section-heading">1. Sales Performance Analysis</h2>
+            <span class="caption-text">Monthly trajectory, annual comparison, and AOV dynamics</span>
+          </div>
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Year-over-Year Monthly Net Revenue (£)</h3>
+              </div>
+              <div id="chart-analysis-yoy" class="chart-container"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Annual Performance Summary</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="table-annual-sales">
+                  <thead>
+                    <tr>
+                      <th>Year</th>
+                      <th class="num">Gross Sales (£)</th>
+                      <th class="num">Cancellations (£)</th>
+                      <th class="num">Net Revenue (£)</th>
+                      <th class="num">Orders</th>
+                      <th class="num">Net AOV (£)</th>
+                      <th class="num">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. Product Analysis -->
+        <section class="section-block">
+          <div class="section-title-row">
+            <h2 class="section-heading">2. Product Performance Analysis</h2>
+            <span class="caption-text">Top volume drivers vs revenue leaders</span>
+          </div>
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Top 10 Products by Units Sold</h3>
+              </div>
+              <div id="chart-analysis-prod-qty" class="chart-container"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Units Sold vs Net Revenue (Top 15 Products)</h3>
+              </div>
+              <div id="chart-analysis-prod-scatter" class="chart-container"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 3. Geographic Analysis -->
+        <section class="section-block">
+          <div class="section-title-row">
+            <h2 class="section-heading">3. Geographic Performance Analysis</h2>
+            <span class="caption-text">Order volume vs Average Order Value across countries</span>
+          </div>
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Orders (Log Scale) vs Net AOV (£) by Country</h3>
+              </div>
+              <div id="chart-analysis-geo-scatter" class="chart-container"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Top 12 Countries Breakdown</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="table-geo-breakdown">
+                  <thead>
+                    <tr>
+                      <th>Country</th>
+                      <th class="num">Net Revenue (£)</th>
+                      <th class="num">Orders</th>
+                      <th class="num">Customers</th>
+                      <th class="num">Net AOV (£)</th>
+                      <th class="num">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 4. Customer Intelligence (RFM + K-Means) -->
+        <section class="section-block" id="section-customer-intelligence">
+          <div class="section-title-row">
+            <div>
+              <h2 class="section-heading">4. Customer Intelligence — RFM Segmentation</h2>
+              <p class="panel-desc">Rule-based RFM scoring (Reference Date: 2011-12-10; 5,837 identified customers with Net Monetary &gt; £0).</p>
+            </div>
+            <div class="segment-filter-wrap">
+              <label for="filter-segment">RFM Segment:</label>
+              <select id="filter-segment">
+                <option value="">All Segments</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Net Revenue Contribution by RFM Segment (£)</h3>
+              </div>
+              <div id="chart-rfm-revenue" class="chart-container"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">Customer Purchase Frequency Distribution (Orders &le; 30)</h3>
+              </div>
+              <div id="chart-rfm-frequency" class="chart-container"></div>
+            </article>
+          </div>
+
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="subsection-heading">RFM Segment Summary</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="table-rfm-summary">
+                  <thead>
+                    <tr>
+                      <th>Segment</th>
+                      <th class="num">Customers</th>
+                      <th class="num">Cust %</th>
+                      <th class="num">Avg Recency</th>
+                      <th class="num">Avg Freq</th>
+                      <th class="num">Avg Monetary (£)</th>
+                      <th class="num">Total Net Rev (£)</th>
+                      <th class="num">Rev %</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="subsection-heading">Supporting K-Means Cluster Evaluation</h3>
+                  <p class="panel-desc">Unsupervised validation on log1p-scaled RFM features (supporting only; operational labels use Rule-Based RFM above).</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="table-kmeans-eval">
+                  <thead>
+                    <tr>
+                      <th>Clusters (k)</th>
+                      <th class="num">Silhouette Score (higher is better)</th>
+                      <th class="num">Davies-Bouldin Index (lower is better)</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 3: MANAGEMENT (TRANSACTION DETAILS) -->
+      <main id="view-management" class="view-section hidden">
+        <section class="panel">
+          <div class="management-toolbar">
+            <div class="toolbar-left">
+              <div class="filter-group">
+                <label for="mgmt-search">Search Invoice / StockCode / Description / Customer ID</label>
+                <input id="mgmt-search" type="text" placeholder="Search..." />
+              </div>
+              <div class="filter-group">
+                <label for="mgmt-status">Transaction Status</label>
+                <select id="mgmt-status">
+                  <option value="ALL">ALL</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="mgmt-page-size">Rows per page</label>
+                <select id="mgmt-page-size">
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <span id="mgmt-total-count" class="caption-text">—</span>
+            </div>
+          </div>
+
+          <div id="mgmt-empty" class="state-banner hidden">No transactions match the current search and filter criteria.</div>
+
+          <div class="table-wrap">
+            <table class="data-table sortable" id="table-transactions">
+              <thead>
+                <tr>
+                  <th data-sort="invoice">Invoice</th>
+                  <th data-sort="invoice_timestamp">Invoice Date</th>
+                  <th data-sort="stock_code">StockCode</th>
+                  <th>Description</th>
+                  <th>Customer ID</th>
+                  <th data-sort="country">Country</th>
+                  <th class="num" data-sort="quantity">Qty</th>
+                  <th class="num" data-sort="unit_price">Unit Price (£)</th>
+                  <th class="num" data-sort="revenue">Revenue (£)</th>
+                  <th data-sort="transaction_status">Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <button id="btn-prev-page" class="btn btn-secondary" type="button">Previous</button>
+            <span id="mgmt-page-info" class="caption-text">Page 1 of 1</span>
+            <button id="btn-next-page" class="btn btn-secondary" type="button">Next</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
